@@ -12,7 +12,6 @@ UART Interrupt Example
 #include "sdkconfig.h"
 #include "esp_intr_alloc.h"
 #include "esp32/rom/uart.h"
-#define BLINK_GPIO GPIO_NUM_12
 
 //static const char *TAG = "uart_events";
 
@@ -33,6 +32,16 @@ UART Interrupt Example
 #define BUF_SIZE (1024)
 #define RD_BUF_SIZE (BUF_SIZE)
 
+
+/*__NEW___*/
+#define GPIO_UART_RX    26
+#define GPIO_UART_TX	27
+
+//static const char *TAG = "uart_events";
+
+/*__NEW___*/
+
+
 // Both definition are same and valid
 //static uart_isr_handle_t *handle_console;
 static intr_handle_t handle_console;
@@ -41,4 +50,9 @@ static intr_handle_t handle_console;
 uint8_t rxbuf[256];
 // Register to collect data length
 uint16_t urxlen;
-//static void IRAM_ATTR uart_intr_handle(void *arg);
+static void IRAM_ATTR uart_intr_handle(void *arg);
+
+
+void init_uart(void);
+
+
