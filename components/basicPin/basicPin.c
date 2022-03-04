@@ -8,7 +8,9 @@
  #include "basicPin.h"
 
 
-st_portInfoList PortList[enum_gpioE + 1]; //Arreglo de lista de informacion para interrupciones
+// st_portInfoList PortList[enum_gpioE + 1]; //Arreglo de lista de informacion para interrupciones
+st_portInfoList PortList;
+
 
 uint64_t *SysTime;
 
@@ -207,9 +209,6 @@ void basicPin_SetSysTime(uint64_t *sysTime){
 
 
 
-
-
-
 // uint32_t basicPin_InterruptConfig(st_pin_phy *this){
 // 	DisableIRQ(this->IRQ_pin.IRQ_type);
 // 	PORT_SetPinInterruptConfig(this->IRQ_pin.Port_Pin, this->numberPin, this->IRQ_pin.interrupt_cond);
@@ -239,7 +238,7 @@ state basicPin_Read(st_pin_phy *this){
 	}
 
 //New_define
-static inline uint32_t GPIO_PinRead(uint32_t pin){
+  inline uint32_t GPIO_PinRead(uint32_t pin){
     return (uint32_t)gpio_get_level( (gpio_num_t)pin);
 }
 
@@ -270,144 +269,176 @@ void GPIO_PinWrite(uint32_t pin, uint8_t output)
     gpio_set_level( (uint32_t)pin, output);
 }
 
-// /********************************************************************************************
-//  * funcion: basicPin_installFunctions
-//  * param:
-//  * 			-st_pin_phy *this: puntero a estructura fisica del pin
-//  * Descripcion:
-//  * 			Esta funcion instala las funciones báscias del pin
-//  * Devuelve:
-//  * 			Nada
-//  *
-//  * ******************************************************************************************/
-// void basicPin_installFunctions(st_pin *this){
-// 	this->pin_func.init = basicPin_Init;
-// 	this->pin_func.read = basicPin_Read;
-// 	this->pin_func.write = basicPin_Write;
-// 	this->pin_func.irqCfg = basicPin_InterruptConfig;
-// }
+/********************************************************************************************
+ * funcion: basicPin_installFunctions
+ * param:
+ * 			-st_pin_phy *this: puntero a estructura fisica del pin
+ * Descripcion:
+ * 			Esta funcion instala las funciones báscias del pin
+ * Devuelve:
+ * 			Nada
+ *
+ * ******************************************************************************************/
+void basicPin_installFunctions(st_pin *this){
+	this->pin_func.init = basicPin_Init;
+	this->pin_func.read = basicPin_Read;
+	this->pin_func.write = basicPin_Write;
+	// this->pin_func.irqCfg = basicPin_InterruptConfig;
+}
 
-// /********************************************************************************************
-//  * funcion: basicPin_ParamsInstall
-//  * param:
-//  * 			-st_pin_phy *this: puntero a estructura fisica del pin
-//  * 			-st_pin_config *config: puntero a configuración basica del pin
-//  * Descripcion:
-//  * 			Esta funcion instala los parametros configurados en *config en las estructuras
-//  * 			internas de *this
-//  * Devuelve:
-//  * 			devuelve el estado de la operación. En general es 0
-//  *
-//  * ******************************************************************************************/
-// uint32_t basicPin_ParamsInstall(st_pin_phy *this, st_pin_config *config){
-// 	this->actualState = config->initState;
-// 	this->logic = config->logic;
-// 	this->hasIRQ = config->hasIRQ;
-// 	this->pinConfig.pinDirection = config->pin_direction;
-// 	this->numberPin = config->numberPin;
-// 	this->IRQ_pin.interrupt_cond = config->interrupt_cond;
-// 	this->listPlace = 0;
-// 	this->highTimePulse = 0;
-// 	this->lowTimePulse = 0;
-// 	this->IRQ_pin.counter = 0;
-// 	this->IRQ_pin.timeOnInterrupt = 0;
-// 	this->IRQ_pin.IRQflag = false;
-// 	if(!this->logic){
-// 		this->pinConfig.outputLogic = !config->initState;
-// 	}else{
-// 		this->pinConfig.outputLogic = config->initState;
-// 	}
-// 	switch(config->enum_GPIO){
+/********************************************************************************************
+ * funcion: basicPin_ParamsInstall
+ * param:
+ * 			-st_pin_phy *this: puntero a estructura fisica del pin
+ * 			-st_pin_config *config: puntero a configuración basica del pin
+ * Descripcion:
+ * 			Esta funcion instala los parametros configurados en *config en las estructuras
+ * 			internas de *this
+ * Devuelve:
+ * 			devuelve el estado de la operación. En general es 0
+ *
+ * ******************************************************************************************/
+uint32_t basicPin_ParamsInstall(st_pin_phy *this, st_pin_config *config){
+	this->actualState = config->initState;
+	this->logic = config->logic;
+	this->hasIRQ = config->hasIRQ;
+	this->numberPin = config->numberPin;
+	this->IRQ_pin.interrupt_cond = config->interrupt_cond;
+	this->listPlace = 0;
+	this->highTimePulse = 0;
+	this->lowTimePulse = 0;
+	this->IRQ_pin.counter = 0;
+	this->IRQ_pin.timeOnInterrupt = 0;
+	this->IRQ_pin.IRQflag = false;
+	this->pinConfig.pinDirection = config->pin_direction;
+	this->pinConfig.pullMode = config->pullMode;
+	if(!this->logic){
+		this->pinConfig.outputLogic = !config->initState;
+	}else{
+		this->pinConfig.outputLogic = config->initState;
+	}
+	// switch(config->enum_GPIO){
 
-// 	case enum_gpioA:
-// 		this->GPIO_Pin = GPIOA;
-// 		this->IRQ_pin.Port_Pin = PORTA;
-// 		this->IRQ_pin.IRQ_type = PORTA_IRQn;
-// 		this->clockName = kCLOCK_PortA;
-// 		break;
-// 	case enum_gpioB:
-// 		this->GPIO_Pin = GPIOB;
-// 		this->IRQ_pin.Port_Pin = PORTB;
-// 		this->IRQ_pin.IRQ_type = PORTB_IRQn;
-// 		this->clockName = kCLOCK_PortB;
-// 		break;
-// 	case enum_gpioC:
-// 		this->GPIO_Pin = GPIOC;
-// 		this->IRQ_pin.Port_Pin = PORTC;
-// 		this->IRQ_pin.IRQ_type = PORTC_IRQn;
-// 		this->clockName = kCLOCK_PortC;
-// 		break;
-// 	case enum_gpioD:
-// 		this->GPIO_Pin = GPIOD;
-// 		this->IRQ_pin.Port_Pin = PORTD;
-// 		this->IRQ_pin.IRQ_type = PORTD_IRQn;
-// 		this->clockName = kCLOCK_PortD;
-// 		break;
-// 	case enum_gpioE:
-// 		this->GPIO_Pin = GPIOE;
-// 		this->IRQ_pin.Port_Pin = PORTE;
-// 		this->IRQ_pin.IRQ_type = PORTE_IRQn;
-// 		this->clockName = kCLOCK_PortE;
-// 		break;
-// 	default:
-// 		break;
-// 	}
-// 	return 0;
-// }
+	// case enum_gpioA:
+	// 	this->GPIO_Pin = GPIOA;
+	// 	this->IRQ_pin.Port_Pin = PORTA;
+	// 	this->IRQ_pin.IRQ_type = PORTA_IRQn;
+	// 	this->clockName = kCLOCK_PortA;
+	// 	break;
+	// case enum_gpioB:
+	// 	this->GPIO_Pin = GPIOB;
+	// 	this->IRQ_pin.Port_Pin = PORTB;
+	// 	this->IRQ_pin.IRQ_type = PORTB_IRQn;
+	// 	this->clockName = kCLOCK_PortB;
+	// 	break;
+	// case enum_gpioC:
+	// 	this->GPIO_Pin = GPIOC;
+	// 	this->IRQ_pin.Port_Pin = PORTC;
+	// 	this->IRQ_pin.IRQ_type = PORTC_IRQn;
+	// 	this->clockName = kCLOCK_PortC;
+	// 	break;
+	// case enum_gpioD:
+	// 	this->GPIO_Pin = GPIOD;
+	// 	this->IRQ_pin.Port_Pin = PORTD;
+	// 	this->IRQ_pin.IRQ_type = PORTD_IRQn;
+	// 	this->clockName = kCLOCK_PortD;
+	// 	break;
+	// case enum_gpioE:
+	// 	this->GPIO_Pin = GPIOE;
+	// 	this->IRQ_pin.Port_Pin = PORTE;
+	// 	this->IRQ_pin.IRQ_type = PORTE_IRQn;
+	// 	this->clockName = kCLOCK_PortE;
+	// 	break;
+	// default:
+	// 	break;
+	// }
+	return 0;
+}
 
-// /********************************************************************************************
-//  * funcion: basicPin_ListInstall
-//  * param:
-//  * 			-st_pin_phy *this: puntero a estructura fisica del pin
-//  * 			-st_pin_config *config: puntero a configuración basica del pin
-//  * Descripcion:
-//  * 			Esta funcion installa el pin en una lista para poder procesar la interrupción de forma
-//  * 			eficiente. Hay una lista por cada puerto que el micro tiene. La funcion instala
-//  * 			segun la configuración *config
-//  * Devuelve:
-//  * 			Estado de la funcion. En general es 0.
-//  *
-//  * ******************************************************************************************/
-// uint32_t basicPin_ListInstall(st_pin_phy *this, st_pin_config *config){
-// 	if(PortList[config->enum_GPIO].index){
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index - 1].next = this;
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].prev = PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index - 1].next;
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].this = this;
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].next = NULL;
-// 		this->listPlace = PortList[config->enum_GPIO].index;
-// 		PortList[config->enum_GPIO].index++;
-// 	}else{
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].prev = NULL;
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].this = this;
-// 		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].next = NULL;
-// 		this->listPlace = PortList[config->enum_GPIO].index;
-// 		PortList[config->enum_GPIO].index++;
-// 	}
-// 	return 0;
-// }
+/********************************************************************************************
+ * funcion: basicPin_ListInstall
+ * param:
+ * 			-st_pin_phy *this: puntero a estructura fisica del pin
+ * 			-st_pin_config *config: puntero a configuración basica del pin
+ * Descripcion:
+ * 			Esta funcion installa el pin en una lista para poder procesar la interrupción de forma
+ * 			eficiente. Hay una lista por cada puerto que el micro tiene. La funcion instala
+ * 			segun la configuración *config
+ * Devuelve:
+ * 			Estado de la funcion. En general es 0.
+ *
+ * ******************************************************************************************/
+uint32_t basicPin_ListInstall(st_pin_phy *this, st_pin_config *config){
+	/*
+	if(PortList[config->enum_GPIO].index){
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index - 1].next = this;
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].prev = PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index - 1].next;
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].this = this;
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].next = NULL;
+		this->listPlace = PortList[config->enum_GPIO].index;
+		PortList[config->enum_GPIO].index++;
+	}else{
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].prev = NULL;
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].this = this;
+		PortList[config->enum_GPIO].pin_list[PortList[config->enum_GPIO].index].next = NULL;
+		this->listPlace = PortList[config->enum_GPIO].index;
+		PortList[config->enum_GPIO].index++;
+	}
+	*/
 
-// /********************************************************************************************
-//  * funcion: basicPin_Init
-//  * param:
-//  * 			-st_pin_phy *this: puntero a estructura fÍsica del pin
-//  * 			-st_pin_config *config: puntero a configuración basica del pin
-//  * Descripcion:
-//  * 			Instala la configuración del pin *config en el pin fisico *this
-//  * Devuelve:
-//  * 			Estado actual del pin.
-//  *
-//  * ******************************************************************************************/
-// state basicPin_Init(st_pin_phy *this, st_pin_config *config){
-// 	basicPin_ParamsInstall(this, config);	//instala los parametros del pin fisico
-// 	basicPin_ListInstall(this, config);		//instala el pin en la lista
-// 	CLOCK_EnableClock(this->clockName);		//habilita el clock al puerto
-// 	PORT_SetPinMux(this->IRQ_pin.Port_Pin, this->numberPin, kPORT_MuxAsGpio); //configura el pin como GPIO
-// 	if(config->hasIRQ){	//intala la interrupcion si fue configurada en *config
-// 		basicPin_InterruptConfig(this);//se instala la interrupcion
-// 	}
-// 	GPIO_PinInit(this->GPIO_Pin, this->numberPin, &this->pinConfig);//inicia el pin
-// 	return basicPin_Read(this);//devuelve el estado del pin
-// }
+	//___________________ESP32_IDF__COMENTAR_LO_DE_ARRIBA_UNA_VEZ_TERMINADO________
+	if(PortList.index)
+	{
+		PortList.pin_list[PortList.index - 1].next = this;
+		PortList.pin_list[PortList.index].prev = PortList.pin_list[PortList.index - 1].next;
+		PortList.pin_list[PortList.index].this = this;
+		PortList.pin_list[PortList.index].next = NULL;
+		this->listPlace = PortList.index;
+		PortList.index++;
+	}else{
+		PortList.pin_list[PortList.index].prev = NULL;
+		PortList.pin_list[PortList.index].this = this;
+		PortList.pin_list[PortList.index].next = NULL;
+		this->listPlace = PortList.index;
+		PortList.index++;
+	}
+	//___________________ESP32_IDF_________________________________________________
+
+	return 0;
+}
+
+/********************************************************************************************
+ * funcion: basicPin_Init
+ * param:
+ * 			-st_pin_phy *this: puntero a estructura fÍsica del pin
+ * 			-st_pin_config *config: puntero a configuración basica del pin
+ * Descripcion:
+ * 			Instala la configuración del pin *config en el pin fisico *this
+ * Devuelve:
+ * 			Estado actual del pin.
+ *
+ * ******************************************************************************************/
+state basicPin_Init(st_pin_phy *this, st_pin_config *config)
+{
+	basicPin_ParamsInstall(this, config);	//instala los parametros del pin fisico
+	basicPin_ListInstall(this, config);		//instala el pin en la lista
+	//CLOCK_EnableClock(this->clockName);		//habilita el clock al puerto
+	//PORT_SetPinMux(this->IRQ_pin.Port_Pin, this->numberPin, kPORT_MuxAsGpio); //configura el pin como GPIO
+	// if(config->hasIRQ){	//intala la interrupcion si fue configurada en *config
+	// 	basicPin_InterruptConfig(this);//se instala la interrupcion
+	// }
+	// GPIO_PinInit(this->GPIO_Pin, this->numberPin, &this->pinConfig);//inicia el pin
+	// GPIO_PinInit(this->numberPin, &this->pinConfig);//inicia el pin
+
+	
+	//GPIO_PinInit(this->numberPin, &this,&this->pinConfig );//inicia el pin
+
+	/*new 3*/
+	GPIO_PinInit(this->numberPin, this->IRQ_pin.interrupt_cond, &this->pinConfig );//inicia el pin
+
+
+	return basicPin_Read(this);//devuelve el estado del pin
+}
 
 // state basicPin_Init2(st_pin *this){
 // 	basicPin_installFunctions(this);
@@ -423,4 +454,216 @@ void GPIO_PinWrite(uint32_t pin, uint8_t output)
 // }
 
 
+
+
+
+/*NEW----> GPIO_init*/
+
+// void GPIO_PinInit(uint32_t pin, const gpio_pin_config_t *config)
+// {
+//     assert(NULL != config);
+
+//     if (config->pinDirection == kGPIO_DigitalInput)
+//     {
+//         //base->PDDR &= ~(u32flag << pin);                          		kinetics
+//         // gpio_set_direction( (gpio_num_t)pin, GPIO_MODE_DEF_INPUT);          //ESP32
+//         // gpio_set_pull_mode( (gpio_num_t)pin, config->pullMode);             //ESP32
+
+
+// 	/*__________GPIO CONFIGU_________*/
+//     //zero-initialize the config structure.
+//     gpio_config_t io_conf = {};
+//     //disable interrupt
+//     // io_conf.intr_type = GPIO_INTR_DISABLE;
+//     //set as output mode
+//     io_conf.mode = GPIO_MODE_INPUT;
+//     //bit mask of the pins that you want to set,e.g.GPIO4
+//     io_conf.pin_bit_mask =  ((1ULL<<pin));
+//     //disable pull-down mode
+//     io_conf.pull_down_en = 1; 
+//     //disable pull-up mode
+//     io_conf.pull_up_en = (config->pullMode);
+//     //configure GPIO with the given settings
+//     gpio_config(&io_conf);
+// 	//start gpio task
+// 	printf("configure como salida\n");
+//     }
+//     }
+//     else
+//     {
+//         //GPIO_PinWrite(base, pin, config->outputLogic);            kinetics
+//         //base->PDDR |= (u32flag << pin);                           kinetics
+// 		// gpio_set_direction( (gpio_num_t)pin, GPIO_MODE_DEF_OUTPUT);         //ESP32
+//         // gpio_set_level( (gpio_num_t)pin, config->outputLogic);              //ESP32
+
+
+// 	/*__________GPIO CONFIGU_________*/
+//     //zero-initialize the config structure.
+//     gpio_config_t io_conf = {};
+//     //disable interrupt
+//     // io_conf.intr_type = GPIO_INTR_DISABLE;
+//     //set as output mode
+//     io_conf.mode = GPIO_MODE_OUTPUT;
+//     //bit mask of the pins that you want to set,e.g.GPIO4
+//     io_conf.pin_bit_mask =  ((1ULL<<pin));
+//     //disable pull-down mode due is an output
+//     io_conf.pull_down_en = 0; 
+//     //disable pull-up mode
+//     io_conf.pull_up_en = (config->pullMode);
+//     //configure GPIO with the given settings
+//     gpio_config(&io_conf);
+// 	//start gpio task
+// 	printf("configure como salida\n");
+//     }
+// }
+
+
+
+// /*newnew*/
+// void GPIO_PinInit(uint32_t pin,  st_pin_phy *this, const gpio_pin_config_t *config )
+// {
+//     assert(NULL != config);
+
+//     if (config->pinDirection == kGPIO_DigitalInput)
+//     {
+//         //base->PDDR &= ~(u32flag << pin);                          		kinetics
+//         // gpio_set_direction( (gpio_num_t)pin, GPIO_MODE_DEF_INPUT);          //ESP32
+//         // gpio_set_pull_mode( (gpio_num_t)pin, config->pullMode);             //ESP32
+
+
+// 		/*__________GPIO CONFIGU_________*/
+// 		//zero-initialize the config structure.
+// 		gpio_config_t io_conf = {};
+// 		//anable or disable interrupt
+// 		if(this->hasIRQ)
+// 			{
+// 			io_conf.intr_type = (this->IRQ_pin.interrupt_cond);
+// 			printf("configure con interrup\nTipo %d\n",(this->IRQ_pin.interrupt_cond));
+// 			}
+// 			else
+// 			{
+// 				io_conf.intr_type =GPIO_INTR_DISABLE;
+// 				printf("configure SIN interrup\n");
+// 			}
+// 		//set as output mode
+// 		io_conf.mode = GPIO_MODE_INPUT;
+// 		//bit mask of the pins that you want to set,e.g.GPIO4
+// 		io_conf.pin_bit_mask =  ((1ULL<<pin));
+// 		//disable pull-down mode
+// 		io_conf.pull_down_en = 1; 
+// 		//disable pull-up mode
+// 		io_conf.pull_up_en = (config->pullMode);
+// 		//configure GPIO with the given settings
+// 		gpio_config(&io_conf);
+// 		//start gpio task
+
+// 		printf("configure como entrada\n");
+//     }
+
+    
+//     else
+//     {
+//         //GPIO_PinWrite(base, pin, config->outputLogic);            kinetics
+//         //base->PDDR |= (u32flag << pin);                           kinetics
+// 		// gpio_set_direction( (gpio_num_t)pin, GPIO_MODE_DEF_OUTPUT);         //ESP32
+//         // gpio_set_level( (gpio_num_t)pin, config->outputLogic);              //ESP32
+
+
+// 	/*__________GPIO CONFIGU_________*/
+//     //zero-initialize the config structure.
+//     gpio_config_t io_conf = {};
+//     //disable interrupt
+//     // io_conf.intr_type = GPIO_INTR_DISABLE;
+//     //set as output mode
+//     io_conf.mode = GPIO_MODE_OUTPUT;
+//     //bit mask of the pins that you want to set,e.g.GPIO4
+//     io_conf.pin_bit_mask =  ((1ULL<<pin));
+//     //disable pull-down mode due is an output
+//     io_conf.pull_down_en = 0; 
+//     //disable pull-up mode
+//     io_conf.pull_up_en = (config->pullMode);
+//     //configure GPIO with the given settings
+//     gpio_config(&io_conf);
+// 	//start gpio task
+// 	printf("configure como salida\n");
+//     }
+// }
+
+
+/*new 3*/
+void GPIO_PinInit(uint32_t pin,  uint32_t interrupt_cond, const gpio_pin_config_t *config )
+{
+    assert(NULL != config);
+
+    if (config->pinDirection == kGPIO_DigitalInput)
+    {
+
+		/*__________GPIO CONFIGU input_________*/
+		//zero-initialize the config structure.
+		gpio_config_t io_conf = {};
+		io_conf.mode = GPIO_MODE_INPUT;
+
+		//anable or disable interrupt
+		if(interrupt_cond)
+			{
+
+				io_conf.intr_type = interrupt_cond;
+			
+			}
+			else
+			{
+				io_conf.intr_type =GPIO_INTR_DISABLE;
+			
+			}
+		//set as output mode
+		io_conf.mode = GPIO_MODE_INPUT;
+		//bit mask of the pins that you want to set,e.g.GPIO4
+		io_conf.pin_bit_mask =  ((1ULL<<pin));
+		switch (config->pullMode)
+		{
+		case GPIO_PULLDOWN_ONLY:
+		//Set pulldown
+		io_conf.pull_down_en = GPIO_PULLDOWN_ENABLE; 
+		break;
+		//Set pullup
+		case GPIO_PULLUP_ONLY:
+
+		io_conf.pull_up_en = GPIO_PULLUP_ENABLE;
+		break;
+		//no set
+		case GPIO_PULLUP_PULLDOWN:
+		break;
+		//no set
+		case GPIO_FLOATING:
+		break;
+
+		default:
+			break;
+		}
+		gpio_config(&io_conf);
+
+
+    }
+
+    
+    else
+    {
+    	/*__________GPIO CONFIGU output_________*/
+    //zero-initialize the config structure.
+    gpio_config_t io_conf = {};
+    //disable interrupt
+     io_conf.intr_type = GPIO_INTR_DISABLE;
+    //set as output mode
+    io_conf.mode = GPIO_MODE_OUTPUT;
+    //bit mask of the pins that you want to set,e.g.GPIO4
+    io_conf.pin_bit_mask =  ((1ULL<<pin));
+    //disable pull-down mode due is an output
+    //io_conf.pull_down_en = 0; 
+    //disable pull-up mode
+    //io_conf.pull_up_en = (config->pullMode);
+    //configure GPIO with the given settings
+    gpio_config(&io_conf);
+	//start gpio task
+    }
+}
 

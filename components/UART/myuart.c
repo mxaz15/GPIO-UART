@@ -3,6 +3,15 @@
  */
 
 #include "myuart.h"
+	/* Configure parameters of an UART driver,
+	* communication pins and install the driver */
+	uart_config_t uart_config = {
+		.baud_rate = 115200,
+		.data_bits = UART_DATA_8_BITS,
+		.parity = UART_PARITY_DISABLE,
+		.stop_bits = UART_STOP_BITS_1,
+		.flow_ctrl = UART_HW_FLOWCTRL_DISABLE
+	};
 
 
 static const char *TAG = "uart_events";
@@ -41,15 +50,6 @@ void init_uart(void){
 
 	esp_log_level_set(TAG, ESP_LOG_INFO);
 
-	/* Configure parameters of an UART driver,
-	* communication pins and install the driver */
-	uart_config_t uart_config = {
-		.baud_rate = 115200,
-		.data_bits = UART_DATA_8_BITS,
-		.parity = UART_PARITY_DISABLE,
-		.stop_bits = UART_STOP_BITS_1,
-		.flow_ctrl = UART_HW_FLOWCTRL_DISABLE
-	};
 
 	ESP_ERROR_CHECK(uart_param_config(EX_UART_NUM, &uart_config));
 	//ESP_ERROR_CHECK(uart_param_config(EX_UART_NUM_1, &uart_config));
@@ -75,5 +75,11 @@ void init_uart(void){
 
 	// enable RX interrupt
 	ESP_ERROR_CHECK(uart_enable_rx_intr(EX_UART_NUM));
+
+}
+
+
+void myuart_enviar(void){
+	uart_write_bytes(EX_UART_NUM, "AT", 2);
 
 }

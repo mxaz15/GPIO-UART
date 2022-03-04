@@ -51,7 +51,7 @@ uint8_t rxbuf[256];
 // Register to collect data length
 uint16_t urxlen;
 static void IRAM_ATTR uart_intr_handle(void *arg);
-
+void myuart_enviar(void);
 
 void init_uart(void);
 

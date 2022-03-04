@@ -4,7 +4,7 @@
  *  Created on: 14 ago. 2020
  *      Author: Laptop-Dell
  */
-
+#include <stdint.h>
 #ifndef FDX_LIBS_TYPEDEF_LIB_H_
 #define FDX_LIBS_TYPEDEF_LIB_H_
 
@@ -130,5 +130,7 @@ typedef enum_no_yes_q resourceUsed;
 typedef enum_logica logica;
 typedef enum_pinNumber pinNumber;
 typedef enum_typeof typeOf;
+typedef int32_t status_t;
+
 
 #endif /* FDX_LIBS_TYPEDEF_LIB_H_ */

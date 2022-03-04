@@ -1,0 +1,40 @@
+
+/**
+
+DECLARACION Y SETEO DE UN PIN DENTRO DE UNA TASK.
+
+*/
+static void task_blink(void* arg){
+//NEW PIN IS DELARATED, IT MAKE SIM700 TURN ON
+st_pin_config pinConfig_st = {
+        .pin_direction  = kGPIO_DigitalOutput,
+        .pullMode       = GPIO_PULLUP_ONLY,     	//GPIO_FLOATING,
+        .numberPin      = 12,        				// io4 es PWRKEY del sim7000g
+        .hasIRQ         = no,
+        .logic          = negativa,
+        .initState      = off_state,
+		.interrupt_cond = kPORT_InterruptRisingEdge,
+
+};
+st_pin espPin;
+basicPin_installFunctions(&espPin);
+espPin.pin_func.init(&espPin.pin_phy, &pinConfig_st);
+
+printf("configuracion hecha\n");
+		
+		while (1)
+		{
+		espPin.pin_func.write(&espPin.pin_phy, 1);
+		vTaskDelay(1000 / portTICK_PERIOD_MS);
+		printf("**\n");
+
+		espPin.pin_func.write(&espPin.pin_phy, 0);
+		vTaskDelay(1000 / portTICK_PERIOD_MS);
+
+		}
+		
+
+
+
+
+}
